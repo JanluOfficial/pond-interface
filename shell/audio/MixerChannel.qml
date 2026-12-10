@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Templates as T
 import Quickshell
+import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import "." as Audio
 import ".."
@@ -11,6 +12,7 @@ Item {
   id: root
 
   property var app: null
+  property bool show_peak: true
 
   readonly property int offset: Math.round(slider.value * 100) - 100
   readonly property real handleCenterY: slider.y + slider.topPadding
@@ -21,6 +23,25 @@ Item {
         return true;
     }
     return false;
+  }
+  readonly property real peak: {
+    const n = monitors.count;
+    if (n === 0) return 0;
+    let total = 0;
+    for (let i = 0; i < n; i++)
+      total += monitors.objectAt(i)?.peak ?? 0;
+    return (total / n) ** 3;
+  }
+  property real meter: 0
+  FrameAnimation {
+    running: root.visible && (root.meter > 0 || root.peak > 0)
+    onTriggered: {
+      const target = root.peak;
+      const tau = target > root.meter ? 0.005 : 0.05; // attack 5 ms, release 50 ms
+      root.meter += (target - root.meter) * (1 - Math.exp(-frameTime / tau));
+      if (root.meter < 0.001 && target === 0)
+        root.meter = 0;
+    }
   }
   readonly property var links: Pipewire.linkGroups.values.filter(group =>
       root.app && root.app.nodes.includes(group.source))
@@ -53,7 +74,7 @@ Item {
     border.color: Qt.alpha(Theme.colors.text, 0.2)
   }
 
-  Rectangle {
+  ClippingRectangle {
     x: 7
     y: 24
     width: 12
@@ -62,6 +83,14 @@ Item {
     color: "transparent"
     border.width: 1
     border.color: Qt.alpha(Theme.colors.text, 0.2)
+
+    Rectangle {
+      anchors.bottom: parent.bottom
+      width: parent.width
+      height: parent.height * root.meter * (slider.value / 2)
+      visible: root.show_peak && root.meter > 0
+      color: Qt.alpha("#CBE25B", 0.5)
+    }
   }
 
   Rectangle {
@@ -100,7 +129,7 @@ Item {
 
   Rectangle {
     id: handle
-    y: root.handleCenterY - 13
+    y: root.handleCenterY - (height / 2)
     width: 26
     height: 26
     radius: 13
