@@ -12,7 +12,7 @@ Item {
   id: root
 
   property var app: null
-  property bool show_peak: true
+  property bool showPeak: true
 
   readonly property int offset: Math.round(slider.value * 100) - 100
   readonly property real handleCenterY: slider.y + slider.topPadding
@@ -88,7 +88,7 @@ Item {
       anchors.bottom: parent.bottom
       width: parent.width
       height: parent.height * root.meter * (slider.value / 2)
-      visible: root.show_peak && root.meter > 0
+      visible: root.showPeak && root.meter > 0
       color: Qt.alpha("#CBE25B", 0.5)
     }
   }
