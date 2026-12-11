@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtCore
+import Quickshell.Io
 import "." as Audio
 import ".."
 
@@ -86,6 +88,7 @@ Item {
         x: root.columnX(index) - width / 2
         y: 112
         app: root.apps[root.page * 4 + index] ?? null
+        showPeak: cfg.show_peak
       }
     }
 
@@ -131,6 +134,20 @@ Item {
           border.color: Qt.alpha(PanelStyle.sliderFill, 0.6)
         }
       }
+    }
+  }
+
+  FileView {
+    id: file
+    path: StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/pond-interface/audiomixer.json"
+    printErrors: false
+    watchChanges: true
+    onFileChanged: reload()
+    // onAdapterUpdated: writeAdapter()
+
+    JsonAdapter {
+      id: cfg
+      property bool show_peak: true
     }
   }
 }
